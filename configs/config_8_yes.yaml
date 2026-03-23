@@ -1,0 +1,92 @@
+# configs/config_augmented.yaml
+# Configuration for SleepDG with Auxiliary Training Data
+
+model_version: original
+
+run_name: "新1.20_3层网络ours"
+results_root: "./results"
+
+# === SSAM 离线对齐配置 ===
+align:
+  use_alignment: True
+  cluster_centers_path: "/data/lijinyang/1_SleepHDG主要运行代码/wujiHDG/cluster_output_direct/ours-8_centers.npy"
+  cluster_map_path: "/data/lijinyang/1_SleepHDG主要运行代码/wujiHDG/cluster_output_direct/ours-8_map.json"
+
+# === 数据集采样控制 ===
+# 全局限制
+max_samples_per_dataset: 30000000000000
+
+# 【重要修改】：针对各个数据集的具体被试数量限制
+max_subjects_per_dataset:
+  # 源域数据 (Source)
+  SHHS1: 51000000
+  sleep-edfx: 51000000
+  ISRUC: 51000000
+  P2018: 51000000
+  HMC: 51000000
+
+  # 辅助训练数据 (Aux) - 【注意】这里必须改大，之前是10，训练没意义
+  ABC: 50
+  CCSHS: 50
+  CFS: 50
+  MROS1: 50
+  MROS2: 50
+  MESA: 50
+
+eval_test_every_epoch: True
+
+# === 数据集路径设置 ===
+datasets_dir: "/fdata/lijinyang/datasets_dir2_all_Merged"
+independent_test_dir: "/fdata/lijinyang/datasets_dir2_all_Merged"
+
+# === 【核心修改区域】 ===
+
+# 1. 目标域 (Target): 作为 5折交叉验证 中的测试集基础 (LODO逻辑)
+target_domains: "sleep-edfx"
+
+# 2. 辅助数据集 (Auxiliary):
+# 这些数据集将 100% 进入训练集，不参与 Val/Test 切分
+# 填入那 6 个数据集的名字 (名字必须能在 datasets_dir 下找到文件夹)
+aux_dataset_names: ["ABC", "CCSHS", "CFS", "MROS1", "MROS2"]
+# 注意：如果你的第6个数据集不在列表里，请手动加上，例如 "MESA"
+
+# 3. 独立测试集 (Independent Test):
+# 既然上面那几个已经移到辅助训练集了，这里建议留空，或者放其他真正需要做纯测试的数据集
+independent_test_names: []
+
+# 4. 混合比例 (Extra Test Ratio):
+# 如果 independent_test_names 不为空，将提取多少比例放入训练集
+extra_test_ratio: 1.0
+
+# === 设备与种子 ===
+seed: 443
+gpus: "0,1"
+num_workers: 8
+
+# === 训练参数 ===
+epochs: 250
+batch_size: 128
+lr: 0.001
+clip_value: 1.0
+label_smoothing: 0.1
+loss_function: "CrossEntropyLoss"
+
+# === 模型参数 ===
+model_type: "AE_Classifier"
+num_of_classes: 5
+dropout: 0.1
+
+# 原始 SleepDG 参数
+projection_type: "none"
+lowrank_rank: 32
+enable_stats_alignment: 0
+anchor_momentum: 0.9
+
+# === Loss 权重 ===
+lambda_psd: 0
+lambda_coral: 0.0
+lambda_ae: 1.0
+
+num_domains: 4
+data_ratio: 1
+eval_ratio: 1
